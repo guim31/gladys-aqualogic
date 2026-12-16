@@ -94,6 +94,7 @@ const emptyPool = () => ({
   displays: 0,
   delayedAt: -1,
   seen: {},
+  forgotten: {},
 });
 
 // Feature key → field of the pool state, for the values read on the display.
@@ -461,6 +462,17 @@ export class AquaLogicHub {
       return;
     }
     const ids = deviceIds(this.gladys);
+    for (const [key, field] of MEASURES) {
+      // A reading gone stale is forgotten, so that it is sent again when it
+      // comes back, even with the same value.
+      const stale = this.pool[field] !== null && this.measure(field) === null;
+      if (stale && !this.pool.forgotten[field]) {
+        this.pool.forgotten[field] = true;
+        this.gladys.forgetPublishedStates(ids.feature(key));
+      } else if (!stale) {
+        this.pool.forgotten[field] = false;
+      }
+    }
     const values = this.featureStates();
     const states = keys
       .filter((key) => values[key] !== undefined)
@@ -643,8 +655,8 @@ export class AquaLogicHub {
           // The key was written, then the bus went silent: the state is unknown.
           throw new ActionFailure(ACTION_TEXT.lostAfterPress);
         }
-        if (this.pool.delayedAt > displaysAtPress) {
-          // The controller took the key but delays the change (heater
+        if (circuit === 'filter' && this.pool.delayedAt > displaysAtPress) {
+          // The controller took the key but delays the pump (heater
           // cool-down, filter delay): pressing again would undo it.
           logger.info(`${circuit}: ${on ? 'on' : 'off'} accepted, delayed by the controller`);
           await this.publishLeds();
