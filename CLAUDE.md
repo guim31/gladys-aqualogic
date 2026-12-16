@@ -16,8 +16,8 @@ its only runtime dependency. It started from the official JavaScript template.
 ```bash
 npm install
 npm test                                  # node --test, the built-in runner
-node --test test/devices.test.js          # one file
-node --test --test-name-pattern "plug"    # tests whose name matches
+node --test test/hub.test.js              # one file
+node --test --test-name-pattern "filter"  # tests whose name matches
 npm run lint                              # ESLint
 npm run format:check                      # Prettier, as the CI runs it
 npm run format                            # Prettier, fix in place
@@ -31,17 +31,20 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only (registerHandlers, shutdown, connect)
+src/app.js                        every SDK handler, registered on the hub (tests drive the same wiring)
+src/hub.js                        the link, the pool state, states/status/transports, triggers, commands
+src/aqualogic/protocol.js         bus framing (DLE/STX, checksum, escapes), LED bits, keys, display parsing
+src/aqualogic/connection.js       TCP link to the converter: reconnection, silent-bus watchdog, key queue
+src/devices.js                    the Pool device: feature keys, names in four languages, categories
+src/scenes.js                     scene action `set_circuits`
+src/widgets.js                    dashboard widget `pool`
+src/texts.js                      texts sent from the container, ActionFailure
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
-.github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
+gladys-assistant-integration.json manifest
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/                             node --test, SDK fake Gladys + simulated converter on 127.0.0.1
+test/fixtures/aqualogic/          real bus captures (aqualogic library, MIT)
 ```
 
 ## Rules
@@ -259,3 +262,28 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## AquaLogic (propre à cette intégration)
+
+- **Protocole** : celui de la bibliothèque Python `aqualogic` (swilson, MIT), reprise par Home Assistant.
+  Trames `DLE STX type(2) données somme(2, gros-boutiste) DLE ETX`, somme = DLE + STX + octets ; un octet 0x10
+  dans les données ou la somme est suivi d'un 0x00 à l'émission. Série : 19200 bauds, 8N2. Les trames de touche
+  de `src/aqualogic/protocol.js` sont vérifiées octet par octet contre la bibliothèque (test).
+- **Lecture** : trame LEDS `0x0102` (4 octets allumés + 4 clignotants, petit-boutiste ; un clignotant compte
+  comme allumé : filtration en petite vitesse), trame DISPLAY `0x0103` (deux moitiés = deux lignes, 0xdf = °).
+  Les valeurs viennent des messages qui défilent : `Pool Temp`, `Spa Temp` (même sonde : « température de
+  l'eau »), `Air Temp`, `Salt Level x g/L|PPM`, `Check System <msg>`. °F converti en °C, g/L en ppm.
+- **Les bits AUX_7 à AUX_14 sont à 1 en permanence dans les captures réelles** (0x01fe0000) : non fiables,
+  seuls Aux 1-6 sont exposés.
+- **Commande** : trame de touche d'afficheur filaire `0x0002`, écrite juste après une trame de vie `0x0101`
+  (le contrôleur écoute à ce moment, le bus est half-duplex). Une touche **bascule** : jamais d'appui si l'état
+  est inconnu (pas de trame LEDS depuis la connexion) ou déjà bon ; confirmation par la LED sous `confirmMs`,
+  rappui seulement si une trame LEDS postérieure à l'appui montre l'état inchangé, trois appuis au plus (pompe
+  deux vitesses : haute → basse → arrêt). Commandes sérialisées.
+- **Jamais pilotés** : chauffage, vannes piscine/spa, menus (sécurité, leçon OctoPrint).
+- **Lien** : bus muet 15 s → reconnexion (erreur `silent`) ; « injoignable » (déclencheur, badge) après
+  2 min seulement, pour ne pas réagir aux reconnexions Wi-Fi brèves. Aucun état publié bus coupé.
+- Pas de catégorie « sel » dans Gladys : `unknown/unknown` en ppm. Mode spa et Check System :
+  `unknown/binary` en lecture seule ; chauffage : `water-heater/heating`.
+- **Widget** : le cœur ne garde que **4 boutons** par widget (`validateWidgetContent` le signale).
+- `countries: ["US"]` et `keywords` : `gladys_version >=5.3.0`.

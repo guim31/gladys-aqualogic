@@ -1,177 +1,753 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Hayward AquaLogic",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Hayward AquaLogic / ProLogic pool controllers over RS-485: temperatures, salt, pump, lights, aux.",
+    "fr": "Contrôleurs de piscine Hayward AquaLogic / ProLogic en RS-485 : températures, sel, pompe, éclairage.",
+    "de": "Hayward AquaLogic/ProLogic Poolsteuerungen über RS-485: Temperaturen, Salz, Pumpe, Licht, Aux.",
+    "es": "Controladores Hayward AquaLogic / ProLogic por RS-485: temperaturas, sal, bomba, luces, aux."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-aqualogic:1.0.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-aqualogic/main/cover.png",
+  "categories": ["appliances", "leisure"],
+  "countries": ["US"],
+  "keywords": ["pool", "piscine", "Hayward", "Goldline", "ProLogic", "RS-485"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Your pool controller",
+        "fr": "Votre contrôleur de piscine",
+        "de": "Dein Poolsteuergerät",
+        "es": "Su controlador de piscina"
       },
-      "links": [
-        {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
-        }
-      ]
+      "description": {
+        "en": "The integration listens to the display bus of an AquaLogic, ProLogic or Goldline controller through an RS-485 to Wi-Fi or Ethernet converter (Elfin EW11, USR-W610…) set to 19200 baud, 8 bits, no parity, 2 stop bits, in TCP server mode.",
+        "fr": "L'intégration écoute le bus des afficheurs d'un contrôleur AquaLogic, ProLogic ou Goldline via un convertisseur RS-485 vers Wi-Fi ou Ethernet (Elfin EW11, USR-W610…) réglé en 19200 bauds, 8 bits, sans parité, 2 bits de stop, en mode serveur TCP.",
+        "de": "Die Integration hört den Anzeigebus einer AquaLogic-, ProLogic- oder Goldline-Steuerung über einen RS-485-zu-WLAN- oder Ethernet-Wandler (Elfin EW11, USR-W610…) ab, eingestellt auf 19200 Baud, 8 Bit, keine Parität, 2 Stoppbits, im TCP-Server-Modus.",
+        "es": "La integración escucha el bus de pantallas de un controlador AquaLogic, ProLogic o Goldline a través de un convertidor RS-485 a wifi o Ethernet (Elfin EW11, USR-W610…) configurado a 19200 baudios, 8 bits, sin paridad, 2 bits de parada, en modo servidor TCP."
+      }
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "host",
+      "type": "string",
+      "label": {
+        "en": "Converter address",
+        "fr": "Adresse du convertisseur",
+        "de": "Adresse des Wandlers",
+        "es": "Dirección del convertidor"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "description": {
+        "en": "IP address or host name of the RS-485 converter on your network.",
+        "fr": "Adresse IP ou nom d'hôte du convertisseur RS-485 sur votre réseau.",
+        "de": "IP-Adresse oder Hostname des RS-485-Wandlers in deinem Netzwerk.",
+        "es": "Dirección IP o nombre de host del convertidor RS-485 en su red."
+      },
+      "placeholder": {
+        "en": "e.g. 192.0.2.50",
+        "fr": "ex. 192.0.2.50",
+        "de": "z. B. 192.0.2.50",
+        "es": "p. ej. 192.0.2.50"
+      },
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "default": ""
     },
     {
-      "key": "longitude",
+      "key": "port",
       "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "label": {
+        "en": "TCP port",
+        "fr": "Port TCP",
+        "de": "TCP-Port",
+        "es": "Puerto TCP"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
+      "description": {
+        "en": "The TCP server port set in the converter (8899 on the Elfin EW11).",
+        "fr": "Le port du serveur TCP réglé dans le convertisseur (8899 sur l'Elfin EW11).",
+        "de": "Der im Wandler eingestellte TCP-Server-Port (8899 beim Elfin EW11).",
+        "es": "El puerto del servidor TCP configurado en el convertidor (8899 en el Elfin EW11)."
+      },
       "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "default": 8899,
+      "min": 1,
+      "max": 65535
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
+      "key": "aux",
+      "type": "multi_select",
+      "label": {
+        "en": "Auxiliary circuits used",
+        "fr": "Circuits auxiliaires utilisés",
+        "de": "Verwendete Zusatzkreise",
+        "es": "Circuitos auxiliares utilizados"
+      },
+      "description": {
+        "en": "Only the checked ones become switches in Gladys. Rename them in Gladys once the device is added.",
+        "fr": "Seuls les circuits cochés deviennent des interrupteurs dans Gladys. Renommez-les dans Gladys une fois l'appareil ajouté.",
+        "de": "Nur die angehakten werden in Gladys zu Schaltern. Benenne sie in Gladys um, sobald das Gerät hinzugefügt ist.",
+        "es": "Solo los marcados se convierten en interruptores en Gladys. Cámbieles el nombre en Gladys una vez añadido el dispositivo."
+      },
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+        {
+          "value": "aux_1",
+          "label": {
+            "en": "Aux 1",
+            "fr": "Aux 1",
+            "de": "Aux 1",
+            "es": "Aux 1"
+          }
+        },
+        {
+          "value": "aux_2",
+          "label": {
+            "en": "Aux 2",
+            "fr": "Aux 2",
+            "de": "Aux 2",
+            "es": "Aux 2"
+          }
+        },
+        {
+          "value": "aux_3",
+          "label": {
+            "en": "Aux 3",
+            "fr": "Aux 3",
+            "de": "Aux 3",
+            "es": "Aux 3"
+          }
+        },
+        {
+          "value": "aux_4",
+          "label": {
+            "en": "Aux 4",
+            "fr": "Aux 4",
+            "de": "Aux 4",
+            "es": "Aux 4"
+          }
+        },
+        {
+          "value": "aux_5",
+          "label": {
+            "en": "Aux 5",
+            "fr": "Aux 5",
+            "de": "Aux 5",
+            "es": "Aux 5"
+          }
+        },
+        {
+          "value": "aux_6",
+          "label": {
+            "en": "Aux 6",
+            "fr": "Aux 6",
+            "de": "Aux 6",
+            "es": "Aux 6"
+          }
+        }
+      ],
+      "default": ["aux_1", "aux_2", "aux_3", "aux_4", "aux_5", "aux_6"]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "key": "publish_interval",
+      "type": "select",
+      "label": {
+        "en": "Measurement interval",
+        "fr": "Intervalle des mesures",
+        "de": "Messintervall",
+        "es": "Intervalo de las medidas"
       },
-      "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "description": {
+        "en": "How often temperatures and salt are sent to Gladys at most. Circuits are always sent at once.",
+        "fr": "Fréquence maximale d'envoi des températures et du sel à Gladys. Les circuits sont toujours envoyés tout de suite.",
+        "de": "Wie oft Temperaturen und Salz höchstens an Gladys gesendet werden. Kreise werden immer sofort gesendet.",
+        "es": "Frecuencia máxima de envío de temperaturas y sal a Gladys. Los circuitos se envían siempre al instante."
+      },
+      "options": [
+        {
+          "value": "10",
+          "label": {
+            "en": "10 seconds",
+            "fr": "10 secondes",
+            "de": "10 Sekunden",
+            "es": "10 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        }
+      ],
+      "default": "30"
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
+      "description": {
+        "en": "Language of the feature names and of the messages of the integration.",
+        "fr": "Langue des noms de fonctionnalités et des messages de l'intégration.",
+        "de": "Sprache der Funktionsnamen und der Meldungen der Integration.",
+        "es": "Idioma de los nombres de las funciones y de los mensajes de la integración."
+      },
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ],
+      "default": "fr"
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "description": {
+        "en": "Checks that the converter answers and that the controller's frames come through, then shows what it reads.",
+        "fr": "Vérifie que le convertisseur répond et que les trames du contrôleur arrivent, puis affiche ce qui est lu.",
+        "de": "Prüft, ob der Wandler antwortet und die Daten des Steuergeräts ankommen, und zeigt dann, was gelesen wird.",
+        "es": "Comprueba que el convertidor responde y que llegan los datos del controlador, y luego muestra lo que se lee."
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "check_system",
+      "label": {
+        "en": "Pool controller alert (Check System)",
+        "fr": "Alerte du contrôleur de piscine (Check System)",
+        "de": "Warnung des Poolsteuergeräts (Check System)",
+        "es": "Alerta del controlador de piscina (Check System)"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The Check System LED lit up. The message of the display (low salt, no flow, sensor fault…) is in the variables.",
+        "fr": "Le voyant Check System s'est allumé. Le message de l'écran (sel bas, pas de débit, sonde en défaut…) est dans les variables.",
+        "de": "Die Check-System-LED ist angegangen. Die Meldung der Anzeige (wenig Salz, kein Durchfluss, Sensorfehler…) steht in den Variablen.",
+        "es": "Se ha encendido el indicador Check System. El mensaje de la pantalla (sal baja, sin caudal, fallo de sonda…) está en las variables."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Pool (empty: any)",
+            "fr": "Piscine (vide : n'importe laquelle)",
+            "de": "Pool (leer: beliebig)",
+            "es": "Piscina (vacío: cualquiera)"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "message",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Message of the display",
+            "fr": "Message de l'écran",
+            "de": "Meldung der Anzeige",
+            "es": "Mensaje de la pantalla"
+          }
+        },
+        {
+          "key": "device",
+          "type": "string",
+          "label": {
+            "en": "Pool device",
+            "fr": "Appareil piscine",
+            "de": "Pool-Gerät",
+            "es": "Dispositivo de la piscina"
+          }
+        }
+      ]
+    },
+    {
+      "key": "controller_offline",
+      "label": {
+        "en": "Pool controller unreachable",
+        "fr": "Contrôleur de piscine injoignable",
+        "de": "Poolsteuergerät nicht erreichbar",
+        "es": "Controlador de piscina inaccesible"
+      },
+      "description": {
+        "en": "No frame from the controller for two minutes: converter off, Wi-Fi lost or bus cut. The circuits can no longer be controlled.",
+        "fr": "Aucune trame du contrôleur depuis deux minutes : convertisseur éteint, Wi-Fi perdu ou bus coupé. Les circuits ne peuvent plus être pilotés.",
+        "de": "Seit zwei Minuten keine Daten vom Steuergerät: Wandler aus, WLAN weg oder Bus unterbrochen. Die Kreise lassen sich nicht mehr steuern.",
+        "es": "Ningún dato del controlador desde hace dos minutos: convertidor apagado, wifi perdido o bus cortado. Los circuitos ya no se pueden controlar."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Pool (empty: any)",
+            "fr": "Piscine (vide : n'importe laquelle)",
+            "de": "Pool (leer: beliebig)",
+            "es": "Piscina (vacío: cualquiera)"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "device",
+          "type": "string",
+          "label": {
+            "en": "Pool device",
+            "fr": "Appareil piscine",
+            "de": "Pool-Gerät",
+            "es": "Dispositivo de la piscina"
+          }
+        }
+      ]
+    },
+    {
+      "key": "controller_online",
+      "label": {
+        "en": "Pool controller reachable again",
+        "fr": "Contrôleur de piscine de nouveau joignable",
+        "de": "Poolsteuergerät wieder erreichbar",
+        "es": "Controlador de piscina accesible de nuevo"
+      },
+      "description": {
+        "en": "The controller's frames come through again after an outage.",
+        "fr": "Les trames du contrôleur arrivent de nouveau après une coupure.",
+        "de": "Die Daten des Steuergeräts kommen nach einem Ausfall wieder an.",
+        "es": "Los datos del controlador vuelven a llegar tras un corte."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Pool (empty: any)",
+            "fr": "Piscine (vide : n'importe laquelle)",
+            "de": "Pool (leer: beliebig)",
+            "es": "Piscina (vacío: cualquiera)"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "device",
+          "type": "string",
+          "label": {
+            "en": "Pool device",
+            "fr": "Appareil piscine",
+            "de": "Pool-Gerät",
+            "es": "Dispositivo de la piscina"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "set_circuits",
+      "label": {
+        "en": "Switch pool circuits",
+        "fr": "Allumer ou éteindre des circuits de piscine",
+        "de": "Poolkreise schalten",
+        "es": "Encender o apagar circuitos de la piscina"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Turns several circuits on or off at once (filter pump, lights, aux), each key press confirmed by its LED. A circuit already in the state is left alone.",
+        "fr": "Allume ou éteint plusieurs circuits d'un coup (filtration, éclairage, aux), chaque appui confirmé par son voyant. Un circuit déjà dans cet état n'est pas touché.",
+        "de": "Schaltet mehrere Kreise auf einmal ein oder aus (Filterpumpe, Licht, Aux), jeder Tastendruck von seiner LED bestätigt. Ein Kreis, der schon im Zustand ist, bleibt unberührt.",
+        "es": "Enciende o apaga varios circuitos a la vez (filtración, luces, aux), cada pulsación confirmada por su indicador. Un circuito que ya está en ese estado no se toca."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
-          "key": "device",
+          "key": "circuits",
+          "type": "multi_select",
+          "required": true,
+          "label": {
+            "en": "Circuits",
+            "fr": "Circuits",
+            "de": "Kreise",
+            "es": "Circuitos"
+          },
+          "options": [
+            {
+              "value": "filter",
+              "label": {
+                "en": "Filter pump",
+                "fr": "Filtration",
+                "de": "Filterpumpe",
+                "es": "Filtración"
+              }
+            },
+            {
+              "value": "lights",
+              "label": {
+                "en": "Lights",
+                "fr": "Éclairage",
+                "de": "Beleuchtung",
+                "es": "Iluminación"
+              }
+            },
+            {
+              "value": "aux_1",
+              "label": {
+                "en": "Aux 1",
+                "fr": "Aux 1",
+                "de": "Aux 1",
+                "es": "Aux 1"
+              }
+            },
+            {
+              "value": "aux_2",
+              "label": {
+                "en": "Aux 2",
+                "fr": "Aux 2",
+                "de": "Aux 2",
+                "es": "Aux 2"
+              }
+            },
+            {
+              "value": "aux_3",
+              "label": {
+                "en": "Aux 3",
+                "fr": "Aux 3",
+                "de": "Aux 3",
+                "es": "Aux 3"
+              }
+            },
+            {
+              "value": "aux_4",
+              "label": {
+                "en": "Aux 4",
+                "fr": "Aux 4",
+                "de": "Aux 4",
+                "es": "Aux 4"
+              }
+            },
+            {
+              "value": "aux_5",
+              "label": {
+                "en": "Aux 5",
+                "fr": "Aux 5",
+                "de": "Aux 5",
+                "es": "Aux 5"
+              }
+            },
+            {
+              "value": "aux_6",
+              "label": {
+                "en": "Aux 6",
+                "fr": "Aux 6",
+                "de": "Aux 6",
+                "es": "Aux 6"
+              }
+            }
+          ]
+        },
+        {
+          "key": "state",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "required": true,
+          "default": "off",
+          "label": {
+            "en": "State",
+            "fr": "État",
+            "de": "Zustand",
+            "es": "Estado"
+          },
+          "options": [
+            {
+              "value": "on",
+              "label": {
+                "en": "On",
+                "fr": "Allumé",
+                "de": "An",
+                "es": "Encendido"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "en": "Off",
+                "fr": "Éteint",
+                "de": "Aus",
+                "es": "Apagado"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "changed",
+          "type": "number",
+          "label": {
+            "en": "Circuits switched",
+            "fr": "Circuits basculés",
+            "de": "Geschaltete Kreise",
+            "es": "Circuitos conmutados"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "pool",
+      "label": {
+        "en": "Pool",
+        "fr": "Piscine",
+        "de": "Pool",
+        "es": "Piscina"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Display, temperatures, salt, pool or spa, alerts, and buttons for the filter pump, lights and aux.",
+        "fr": "Écran, températures, sel, piscine ou spa, alertes, et boutons filtration, éclairage et aux.",
+        "de": "Anzeige, Temperaturen, Salz, Pool oder Spa, Warnungen und Tasten für Filterpumpe, Licht und Aux.",
+        "es": "Pantalla, temperaturas, sal, piscina o spa, alertas y botones de filtración, luces y aux."
+      },
+      "icon": "droplet",
+      "settings": [
+        {
+          "key": "buttons",
+          "type": "multi_select",
+          "label": {
+            "en": "Buttons",
+            "fr": "Boutons",
+            "de": "Tasten",
+            "es": "Botones"
+          },
+          "description": {
+            "en": "Four at most, in this order.",
+            "fr": "Quatre au plus, dans cet ordre.",
+            "de": "Höchstens vier, in dieser Reihenfolge.",
+            "es": "Cuatro como máximo, en este orden."
+          },
+          "options": [
+            {
+              "value": "filter",
+              "label": {
+                "en": "Filter pump",
+                "fr": "Filtration",
+                "de": "Filterpumpe",
+                "es": "Filtración"
+              }
+            },
+            {
+              "value": "lights",
+              "label": {
+                "en": "Lights",
+                "fr": "Éclairage",
+                "de": "Beleuchtung",
+                "es": "Iluminación"
+              }
+            },
+            {
+              "value": "aux_1",
+              "label": {
+                "en": "Aux 1",
+                "fr": "Aux 1",
+                "de": "Aux 1",
+                "es": "Aux 1"
+              }
+            },
+            {
+              "value": "aux_2",
+              "label": {
+                "en": "Aux 2",
+                "fr": "Aux 2",
+                "de": "Aux 2",
+                "es": "Aux 2"
+              }
+            },
+            {
+              "value": "aux_3",
+              "label": {
+                "en": "Aux 3",
+                "fr": "Aux 3",
+                "de": "Aux 3",
+                "es": "Aux 3"
+              }
+            },
+            {
+              "value": "aux_4",
+              "label": {
+                "en": "Aux 4",
+                "fr": "Aux 4",
+                "de": "Aux 4",
+                "es": "Aux 4"
+              }
+            },
+            {
+              "value": "aux_5",
+              "label": {
+                "en": "Aux 5",
+                "fr": "Aux 5",
+                "de": "Aux 5",
+                "es": "Aux 5"
+              }
+            },
+            {
+              "value": "aux_6",
+              "label": {
+                "en": "Aux 6",
+                "fr": "Aux 6",
+                "de": "Aux 6",
+                "es": "Aux 6"
+              }
+            }
+          ],
+          "default": ["filter", "lights"]
+        },
+        {
+          "key": "rows",
+          "type": "multi_select",
+          "label": {
+            "en": "Rows",
+            "fr": "Lignes",
+            "de": "Zeilen",
+            "es": "Filas"
+          },
+          "options": [
+            {
+              "value": "water",
+              "label": {
+                "en": "Water temperature",
+                "fr": "Température de l'eau",
+                "de": "Wassertemperatur",
+                "es": "Temperatura del agua"
+              }
+            },
+            {
+              "value": "air",
+              "label": {
+                "en": "Air temperature",
+                "fr": "Température de l'air",
+                "de": "Lufttemperatur",
+                "es": "Temperatura del aire"
+              }
+            },
+            {
+              "value": "salt",
+              "label": {
+                "en": "Salt level",
+                "fr": "Taux de sel",
+                "de": "Salzgehalt",
+                "es": "Nivel de sal"
+              }
+            },
+            {
+              "value": "mode",
+              "label": {
+                "en": "Pool or spa",
+                "fr": "Piscine ou spa",
+                "de": "Pool oder Spa",
+                "es": "Piscina o spa"
+              }
+            },
+            {
+              "value": "heater",
+              "label": {
+                "en": "Heater",
+                "fr": "Chauffage",
+                "de": "Heizung",
+                "es": "Calentador"
+              }
+            },
+            {
+              "value": "status",
+              "label": {
+                "en": "Status",
+                "fr": "État",
+                "de": "Status",
+                "es": "Estado"
+              }
+            }
+          ],
+          "default": ["water", "air", "salt", "mode", "heater", "status"]
+        },
+        {
+          "key": "show_display",
+          "type": "boolean",
+          "label": {
+            "en": "Show the controller's display",
+            "fr": "Afficher l'écran du contrôleur",
+            "de": "Anzeige des Steuergeräts zeigen",
+            "es": "Mostrar la pantalla del controlador"
+          },
+          "default": true
+        }
+      ],
+      "action_timeout_seconds": 30
     }
   ]
 }

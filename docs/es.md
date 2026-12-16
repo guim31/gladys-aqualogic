@@ -1,0 +1,140 @@
+# Hayward AquaLogic
+
+Supervise y controle desde Gladys un controlador de piscina antiguo **Hayward
+AquaLogic, ProLogic o Goldline**, en local, a través de su bus RS-485 de
+pantallas: temperaturas del agua y del aire, nivel de sal, estado de la bomba
+de filtración, de las luces, de los Aux 1 a 6, del calentador, modo piscina o
+spa, la alerta «Check System» y su mensaje. La filtración, las luces y los
+circuitos auxiliares se controlan desde Gladys, sus paneles y sus escenas.
+
+> **Desarrollada sin el hardware: se agradecen sus comentarios.** Esta
+> integración se ha construido y probado con capturas reales del bus (de las
+> pruebas de la biblioteca `aqualogic` que usa Home Assistant) y un controlador
+> simulado, no con un AquaLogic real. Si algo no funciona como se describe,
+> dígalo en el [foro de Gladys](https://community.gladysassistant.com) o en las
+> [issues](https://github.com/guim31/gladys-aqualogic/issues).
+
+## Lo que necesita
+
+- Gladys Assistant 5.3.0 o posterior.
+- Un controlador Hayward **AquaLogic**, **ProLogic** o Goldline de la misma
+  familia (unidades «PL-PS» y «AQL-PS», con una pantalla de dos líneas).
+- Un **convertidor RS-485 a wifi o Ethernet** en modo servidor TCP, como el
+  Elfin EW11 o EE11, USR-W610 o USR-TCP232.
+
+Los controladores recientes **OmniLogic** usan otro protocolo: utilice en su
+lugar la integración OmniLogic de la tienda de Gladys.
+
+## Conectar el convertidor
+
+Conecte el convertidor al bus RS-485 del controlador, donde se conecta una
+pantalla remota (A/+ y B/- del bus, y masa; consulte el manual de su
+controlador para el borne). Configure el puerto serie del convertidor a
+**19200 baudios, 8 bits de datos, sin paridad, 2 bits de parada**, y su lado de
+red en **servidor TCP** en el puerto que prefiera (8899 por defecto en el Elfin
+EW11). Asigne al convertidor una dirección IP fija en su router.
+
+## Puesta en marcha
+
+1. Instale la integración desde la tienda de Gladys (o **Integraciones →
+   Instalar desde GitHub** con `https://github.com/guim31/gladys-aqualogic`).
+2. En su pestaña **Configuración**, introduzca la **dirección del convertidor**
+   y el **puerto TCP**, marque los **circuitos auxiliares utilizados** y elija
+   el idioma de los nombres.
+3. Pulse **Probar la conexión**: muestra las temperaturas y los circuitos
+   encendidos, tal como los da el controlador.
+4. En la pestaña **Descubrimiento**, añada el dispositivo **Piscina**.
+
+El **intervalo de las medidas** fija la frecuencia máxima de envío de las
+temperaturas y del nivel de sal a Gladys (30 segundos por defecto). Los
+cambios de los circuitos se envían siempre al instante.
+
+## El dispositivo piscina
+
+| Función              | Lo que muestra                                                      |
+| -------------------- | ------------------------------------------------------------------- |
+| Temperatura del agua | °C, la temperatura de piscina o spa de la pantalla                  |
+| Temperatura del aire | °C                                                                  |
+| Nivel de sal         | ppm (una lectura en g/L se convierte)                               |
+| Bomba de filtración  | interruptor: encendida, a cualquier velocidad                       |
+| Iluminación          | interruptor de luz                                                  |
+| Aux 1 a Aux 6        | interruptores, solo los marcados                                    |
+| Calentador           | solo lectura: el indicador del calentador                           |
+| Modo spa             | solo lectura: 1 en modo spa, 0 en modo piscina                      |
+| Alerta del sistema   | solo lectura: 1 mientras el indicador «Check System» está encendido |
+| Estado               | «OK», o el mensaje «Check System» de la pantalla                    |
+
+Una orden pulsa la tecla del circuito, como una pantalla cableada, y espera a
+que su indicador lo confirme. Como una tecla conmuta, no se pulsa nada mientras
+el estado del circuito es desconocido, ni cuando ya está en el estado pedido;
+si el indicador no sigue, la tecla se pulsa de nuevo, tres veces como máximo, y
+Gladys muestra un error en rojo. Cambie el nombre de los circuitos auxiliares
+en Gladys (por ejemplo «Aux 1» → «Cascada»): el widget y los mensajes usan esos
+nombres.
+
+El calentador y las válvulas piscina/spa son de solo lectura a propósito: el
+controlador conserva su propio termostato y sus seguridades, y las válvulas se
+quedan en el panel.
+
+## Panel
+
+El widget **Piscina** muestra la pantalla del controlador tal como se ve
+ahora, las temperaturas del agua y del aire, el nivel de sal, piscina o spa, el
+calentador y el estado, y hasta cuatro botones que conmutan un circuito
+(filtración y luces por defecto). Un circuito encendido lleva una marca de
+verificación. Su configuración oculta la pantalla y elige las filas y los
+botones.
+
+## Escenas
+
+### Desencadenantes
+
+- **Alerta del controlador de piscina (Check System)**: se ha encendido el
+  indicador Check System; el mensaje de la pantalla (sal baja, sin caudal…) está
+  en las variables.
+- **Controlador de piscina inaccesible**: ningún dato del controlador desde hace
+  dos minutos (convertidor apagado, wifi perdido, bus cortado).
+- **Controlador de piscina accesible de nuevo**: los datos vuelven a llegar.
+
+Los estados del dispositivo (temperatura del agua, filtración…) están
+disponibles en el desencadenante habitual «Estado de un dispositivo» de Gladys.
+
+### Acciones
+
+- **Encender o apagar circuitos de la piscina**: enciende o apaga varios
+  circuitos a la vez, cada pulsación confirmada por su indicador. Salida: el
+  número de circuitos conmutados.
+
+### Ideas de escenas
+
+- A las 23 h, apagar las luces y todos los aux.
+- Con **Alerta del controlador de piscina (Check System)**, enviar el mensaje a
+  su teléfono.
+- Cuando la temperatura del agua baje de 2 °C, asegurarse de que la filtración
+  funciona.
+
+## Solución de problemas
+
+- **«no responde en esta dirección y puerto»**: compruebe la dirección y el
+  puerto del convertidor, y que está en modo servidor TCP.
+- **«sin datos del controlador de la piscina»**: el convertidor responde pero no
+  transmite nada: compruebe el cableado (invierta A y B) y la configuración
+  19200 baudios, 8 bits, sin paridad, 2 bits de parada.
+- **Una orden no se confirma**: algunos convertidores wifi emiten demasiado
+  tarde tras la señal de vida del controlador; un convertidor Ethernet o
+  cableado ayuda. Un controlador en modo Service o Timeout ignora las pantallas
+  remotas.
+- Registros detallados: configure `LOG_LEVEL=debug` en el contenedor de la
+  integración.
+
+## Límites
+
+- Desarrollada sin el hardware: los datos proceden de capturas reales; el
+  cableado y las órdenes no se han probado en un controlador real.
+- Solo lectura: calentador, modo piscina/spa. No se leen: producción del
+  clorador, supercloración, velocidad y potencia de una bomba de velocidad
+  variable.
+- Un controlador por integración; el convertidor debe ser accesible desde Gladys
+  (sin descubrimiento en la red).
+- Sin relación con Hayward Holdings. Protocolo tomado de la biblioteca
+  `aqualogic` de Sean Wilson (MIT), que usa Home Assistant.

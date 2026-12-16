@@ -1,67 +1,141 @@
-# Template de démonstration
+# Hayward AquaLogic
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Suivez et pilotez depuis Gladys un ancien contrôleur de piscine **Hayward
+AquaLogic, ProLogic ou Goldline**, en local, par son bus RS-485 d'afficheur :
+températures de l'eau et de l'air, taux de sel, état de la filtration, de
+l'éclairage, des Aux 1 à 6, du chauffage, mode piscine ou spa, alerte « Check
+System » et son message. La filtration, l'éclairage et les circuits auxiliaires
+se pilotent depuis Gladys, ses tableaux de bord et ses scènes.
 
-## Ce que vous obtenez
+> **Développée sans le matériel : vos retours sont les bienvenus.** Cette
+> intégration a été construite et testée avec de vraies captures du bus (tirées
+> des tests de la bibliothèque `aqualogic` qu'utilise Home Assistant) et un
+> contrôleur simulé, pas avec un vrai AquaLogic. Si quelque chose ne fonctionne
+> pas comme décrit, dites-le sur le
+> [forum Gladys](https://community.gladysassistant.com) ou dans les
+> [issues](https://github.com/guim31/gladys-aqualogic/issues).
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+## Ce qu'il vous faut
 
-## Configuration
+- Gladys Assistant 5.3.0 ou plus récent.
+- Un contrôleur Hayward **AquaLogic**, **ProLogic** ou Goldline de la même
+  famille (boîtiers « PL-PS » et « AQL-PS », avec un afficheur de deux lignes).
+- Un **convertisseur RS-485 vers Wi-Fi ou Ethernet** en mode serveur TCP, par
+  exemple Elfin EW11 ou EE11, USR-W610 ou USR-TCP232.
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+Les contrôleurs récents **OmniLogic** utilisent un autre protocole : prenez
+plutôt l'intégration OmniLogic du store Gladys.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+## Câbler le convertisseur
 
-## Actions
+Reliez le convertisseur au bus RS-485 du contrôleur, là où se branche un
+afficheur déporté (A/+ et B/- du bus, et la masse ; voir la notice de votre
+contrôleur pour le bornier). Réglez le port série du convertisseur en
+**19200 bauds, 8 bits de données, sans parité, 2 bits de stop**, et son côté
+réseau en **serveur TCP** sur le port de votre choix (8899 par défaut sur
+l'Elfin EW11). Donnez au convertisseur une adresse IP fixe dans votre box.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+## Mise en route
 
-## Scènes
+1. Installez l'intégration depuis le store Gladys (ou **Intégrations →
+   Installer depuis GitHub** avec `https://github.com/guim31/gladys-aqualogic`).
+2. Dans son onglet **Configuration**, saisissez l'**adresse du convertisseur**
+   et le **port TCP**, cochez les **circuits auxiliaires utilisés** et
+   choisissez la langue des noms.
+3. Cliquez sur **Tester la connexion** : elle affiche les températures et les
+   circuits allumés, tels que le contrôleur les donne.
+4. Dans l'onglet **Découverte**, ajoutez l'appareil **Piscine**.
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+L'**intervalle des mesures** fixe la fréquence maximale d'envoi des
+températures et du taux de sel à Gladys (30 secondes par défaut). Les
+changements des circuits sont toujours envoyés tout de suite.
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+## L'appareil piscine
+
+| Fonctionnalité       | Ce qu'elle montre                                                |
+| -------------------- | ---------------------------------------------------------------- |
+| Température de l'eau | °C, la température piscine ou spa de l'écran                     |
+| Température de l'air | °C                                                               |
+| Taux de sel          | ppm (une lecture en g/L est convertie)                           |
+| Filtration           | interrupteur : allumée, à l'une ou l'autre vitesse               |
+| Éclairage            | interrupteur d'éclairage                                         |
+| Aux 1 à Aux 6        | interrupteurs, seulement ceux cochés                             |
+| Chauffage            | lecture seule : le voyant du chauffage                           |
+| Mode spa             | lecture seule : 1 en mode spa, 0 en mode piscine                 |
+| Alerte système       | lecture seule : 1 tant que le voyant « Check System » est allumé |
+| État                 | « OK », ou le message « Check System » de l'écran                |
+
+Une commande presse la touche du circuit, comme un afficheur filaire, puis
+attend que son voyant confirme. Une touche basculant, rien n'est pressé tant que
+l'état du circuit est inconnu, ni quand il est déjà dans l'état demandé ; si le
+voyant ne suit pas, la touche est pressée de nouveau, trois fois au plus, et
+Gladys affiche une erreur en rouge. Renommez les circuits auxiliaires dans
+Gladys (par exemple « Aux 1 » → « Cascade ») : le widget et les messages
+reprennent ces noms.
+
+Le chauffage et les vannes piscine/spa sont en lecture seule à dessein : le
+contrôleur garde son propre thermostat et ses sécurités, et les vannes restent
+au panneau.
 
 ## Tableau de bord
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+Le widget **Piscine** montre l'écran du contrôleur tel qu'il s'affiche, les
+températures de l'eau et de l'air, le taux de sel, piscine ou spa, le chauffage
+et l'état, et jusqu'à quatre boutons qui basculent un circuit (filtration et
+éclairage par défaut). Un circuit allumé porte une coche. Ses réglages masquent
+l'écran, choisissent les lignes et les boutons.
+
+## Scènes
+
+### Déclencheurs
+
+- **Alerte du contrôleur de piscine (Check System)** : le voyant Check System
+  s'est allumé ; le message de l'écran (sel bas, pas de débit…) est dans les
+  variables.
+- **Contrôleur de piscine injoignable** : aucune trame du contrôleur depuis deux
+  minutes (convertisseur éteint, Wi-Fi perdu, bus coupé).
+- **Contrôleur de piscine de nouveau joignable** : les trames arrivent de
+  nouveau.
+
+Les états de l'appareil (température de l'eau, filtration…) sont disponibles
+dans le déclencheur habituel « État d'un appareil » de Gladys.
+
+### Actions
+
+- **Allumer ou éteindre des circuits de piscine** : allume ou éteint plusieurs
+  circuits d'un coup, chaque appui confirmé par son voyant. Sortie : le nombre
+  de circuits basculés.
+
+### Idées de scènes
+
+- À 23 h, éteindre l'éclairage et tous les aux.
+- Sur **Alerte du contrôleur de piscine (Check System)**, envoyer le message sur
+  votre téléphone.
+- Quand la température de l'eau passe sous 2 °C, s'assurer que la filtration
+  tourne.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **« ne répond pas à cette adresse et ce port »** : vérifiez l'adresse et le
+  port du convertisseur, et qu'il est en mode serveur TCP.
+- **« aucune donnée du contrôleur de piscine »** : le convertisseur répond mais
+  ne relaie rien : vérifiez le câblage (inversez A et B) et les réglages 19200
+  bauds, 8 bits, sans parité, 2 bits de stop.
+- **Une commande n'est pas confirmée** : certains convertisseurs Wi-Fi émettent
+  trop tard après le signal de vie du contrôleur ; un convertisseur Ethernet ou
+  filaire aide. Un contrôleur en mode Service ou Timeout ignore les afficheurs
+  déportés.
+- Journaux détaillés : réglez `LOG_LEVEL=debug` sur le conteneur de
+  l'intégration.
+
+## Limites
+
+- Développée sans le matériel : les trames viennent de vraies captures, le
+  câblage et les commandes n'ont pas été essayés sur un vrai contrôleur.
+- En lecture seule : chauffage, mode piscine/spa ; non lus : production du
+  chlorinateur, superchloration, vitesse et puissance d'une pompe à vitesse
+  variable.
+- Un contrôleur par intégration ; le convertisseur doit être joignable depuis
+  Gladys (pas de découverte sur le réseau).
+- Sans lien avec Hayward Holdings. Protocole repris de la bibliothèque
+  `aqualogic` de Sean Wilson (MIT), utilisée par Home Assistant.
