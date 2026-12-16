@@ -30,6 +30,14 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration keeps the address and the TCP port of the RS-485 converter in
+the Gladys configuration; there is no account, password or token. It opens one
+TCP connection to that converter on the local network, reads the frames of the
+controller's display bus and writes key presses of the filter pump, lights and
+aux circuits only (never the heater, the valves or the menus). Nothing is
+written to `/data`. The converter relays the bus without authentication: keep
+it on a trusted network.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+the controller, the converter and their firmware.

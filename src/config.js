@@ -1,45 +1,71 @@
 // -----------------------------------------------------------------------------
-// Integration configuration.
-//
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// Integration configuration: defaults (they mirror the `default` values of the
+// manifest `config_schema`, see test/manifest.test.js) and normalization, so
+// the rest of the code never deals with strings, blanks or `undefined`.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+export const LANGUAGES = ['en', 'fr', 'de', 'es'];
+
+// The auxiliary circuits a panel can drive (AquaLogic: Aux 1 to 6).
+export const AUX_CIRCUITS = ['aux_1', 'aux_2', 'aux_3', 'aux_4', 'aux_5', 'aux_6'];
+
+// How often the measured values (temperatures, salt) are sent to Gladys at
+// most, in seconds. The LEDs (circuits) are always sent at once.
+export const PUBLISH_INTERVALS = ['10', '30', '60', '300'];
+
+// The default TCP port of most RS-485 to Wi-Fi/Ethernet converters (Elfin EW11, USR-W610).
+export const DEFAULT_PORT = 8899;
+
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  host: '',
+  port: DEFAULT_PORT,
+  aux: [...AUX_CIRCUITS],
+  publish_interval: '30',
+  language: 'fr',
 };
 
+function normalizeHost(value) {
+  if (typeof value !== 'string') {
+    return '';
+  }
+  // Accept "tcp://host:port" or "host:port" pasted from the converter's page.
+  const host = value
+    .trim()
+    .replace(/^[a-z]+:\/\//i, '')
+    .replace(/\/.*$/, '');
+  const withPort = host.match(/^([^:[\]]+):(\d+)$/);
+  return withPort ? withPort[1] : host;
+}
+
+function portFromHost(value) {
+  const match = typeof value === 'string' ? value.trim().match(/:(\d+)\/?$/) : null;
+  return match ? Number(match[1]) : null;
+}
+
+const validPort = (value) => Number.isInteger(value) && value >= 1 && value <= 65535;
+
 /**
- * Merge the user config with the defaults.
- * @param {Record<string, unknown>} raw config returned by the SDK
+ * @param {Record<string, unknown>} raw the configuration returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const port = Number(source.port);
+  const pastedPort = portFromHost(source.host);
+  const interval =
+    source.publish_interval === undefined || source.publish_interval === null
+      ? ''
+      : String(source.publish_interval);
+  const aux = Array.isArray(source.aux)
+    ? AUX_CIRCUITS.filter((circuit) => source.aux.includes(circuit))
+    : [...DEFAULT_CONFIG.aux];
   return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    host: normalizeHost(source.host),
+    // A port pasted with the address wins: the port field always holds its default.
+    port: validPort(pastedPort) ? pastedPort : validPort(port) ? port : DEFAULT_PORT,
+    aux,
+    publishIntervalMs:
+      Number(PUBLISH_INTERVALS.includes(interval) ? interval : DEFAULT_CONFIG.publish_interval) *
+      1000,
+    language: LANGUAGES.includes(source.language) ? source.language : DEFAULT_CONFIG.language,
   };
 }
