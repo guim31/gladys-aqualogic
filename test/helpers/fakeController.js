@@ -64,6 +64,8 @@ export class FakeController {
     this.silent = false;
     this.twoSpeedFilter = false; // off → high → low (flashing) → off
     this.replay = null;
+    this.ledDelayMs = 0; // the LED follows a key this late
+    this.onKeyHook = null; // called with each key received
     this.sockets = new Set();
     this.connections = 0;
     this.server = net.createServer((socket) => this.accept(socket));
@@ -117,9 +119,18 @@ export class FakeController {
 
   onKey(key) {
     this.keys.push(key);
+    this.onKeyHook?.(key);
     if (this.ignoreKeys) {
       return;
     }
+    if (this.ledDelayMs > 0) {
+      setTimeout(() => this.applyKey(key), this.ledDelayMs);
+      return;
+    }
+    this.applyKey(key);
+  }
+
+  applyKey(key) {
     const led = LED_OF_KEY[key];
     if (!led) {
       return;

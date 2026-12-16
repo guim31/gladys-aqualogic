@@ -61,13 +61,22 @@ export const CIRCUIT_IO = Object.freeze({
 
 export const HUB_TIMINGS = {
   // How long a key press is given to show on the LED before pressing again.
-  confirmMs: 3_000,
+  confirmMs: 2_000,
   // Key presses at most per command (a two-speed pump goes high → low → off).
   maxPresses: 3,
   // The bus down this long fires "controller offline" and greys the badge.
   offlineAfterMs: 120_000,
   // After the Check System LED lights, wait this long for its message.
   checkMessageMs: 15_000,
+  // Gladys waits 5 s for the answer to a device command: past this, the
+  // command answers and goes on in the background (the LED tells the rest).
+  setValueReplyMs: 4_000,
+  // A temperature or salt reading not seen on the display for this long is
+  // no longer published (the water temperature only shows while the pump runs).
+  staleAfterMs: 30 * 60_000,
+  // The link must stay up this long before an outage counts as over in the
+  // logs (a flapping converter writes one warning, not one per cycle).
+  stableMs: 60_000,
   // Re-send unchanged values this often (Gladys flags values older than 48 h).
   heartbeatMs: 12 * 60 * 60_000,
   // While connecting, "Test the connection" waits this long for the bus.
@@ -82,7 +91,17 @@ const emptyPool = () => ({
   salt: null,
   checkMessage: null,
   display: null,
+  displays: 0,
+  delayedAt: -1,
+  seen: {},
 });
+
+// Feature key → field of the pool state, for the values read on the display.
+const MEASURES = [
+  ['water_temperature', 'waterTemperature'],
+  ['air_temperature', 'airTemperature'],
+  ['salt', 'salt'],
+];
 
 const linkKey = (config) => JSON.stringify([config.host, config.port]);
 
@@ -94,9 +113,11 @@ export class AquaLogicHub {
    * @param {object} [options.timings] HUB_TIMINGS overrides
    * @param {object} [options.linkTimings] LINK_TIMINGS overrides
    * @param {Function} [options.createSocket] TCP seam
+   * @param {() => number} [options.now] clock
    */
-  constructor({ gladys, timers = true, timings, linkTimings, createSocket }) {
+  constructor({ gladys, timers = true, timings, linkTimings, createSocket, now }) {
     this.gladys = gladys;
+    this.now = now ?? (() => Date.now());
     this.timersEnabled = timers;
     this.timings = { ...HUB_TIMINGS, ...timings };
     this.linkTimings = linkTimings;
@@ -177,6 +198,10 @@ export class AquaLogicHub {
     clearInterval(this.tickTimer);
     clearTimeout(this.offlineTimer);
     clearTimeout(this.checkTimer);
+    clearTimeout(this.stableTimer);
+    this.checkTimer = null;
+    this.stableTimer = null;
+    this.linkWarned = false;
     clearTimeout(this.measuredTimer);
     this.measuredTimer = null;
     this.measuredDirty = false;
@@ -218,8 +243,17 @@ export class AquaLogicHub {
       this.offlineTimer = null;
       if (!this.everConnected) {
         logger.info(`Connected to the pool controller through ${where}`);
-      } else {
-        logger.info(`Pool controller back through ${where}`);
+      } else if (this.linkWarned) {
+        logger.debug(`Pool controller frames again through ${where}`);
+        clearTimeout(this.stableTimer);
+        this.stableTimer = setTimeout(() => {
+          this.stableTimer = null;
+          if (this.connected && this.linkWarned) {
+            this.linkWarned = false;
+            logger.info(`Pool controller back through ${where}`);
+          }
+        }, this.timings.stableMs);
+        this.stableTimer.unref?.();
       }
       this.everConnected = true;
       if (this.offline) {
@@ -227,9 +261,15 @@ export class AquaLogicHub {
         await this.fire(TRIGGERS.ONLINE, {});
       }
     } else if (state === LINK_STATES.DOWN) {
-      logger.warn(
-        `Pool controller link down (${error?.kind}${error?.detail ? `, ${error.detail}` : ''})`,
-      );
+      clearTimeout(this.stableTimer);
+      this.stableTimer = null;
+      const line = `Pool controller link down (${error?.kind}${error?.detail ? `, ${error.detail}` : ''})`;
+      if (this.linkWarned) {
+        logger.debug(line);
+      } else {
+        this.linkWarned = true;
+        logger.warn(line);
+      }
       // The values of a controller we no longer hear are unknown: no command
       // may rely on them (a key toggles).
       this.pool.leds = null;
@@ -285,17 +325,26 @@ export class AquaLogicHub {
     if (frame.type === FRAME_TYPES.DISPLAY) {
       const lines = parseDisplay(frame.data);
       this.pool.display = lines;
+      this.pool.displays += 1;
+      if (/\b\d+\s*sec\b|\bdelay\b|cool ?down/i.test(lines.join(' '))) {
+        // "Filter Off 35sec": the controller delays the change on purpose.
+        this.pool.delayedAt = this.pool.displays;
+      }
+      const seenAt = this.now();
       const values = readDisplay(lines);
       const before = [this.pool.waterTemperature, this.pool.airTemperature, this.pool.salt];
       if (values.waterTemperature !== undefined) {
         this.pool.waterTemperature = values.waterTemperature;
         this.pool.body = values.body;
+        this.pool.seen.waterTemperature = seenAt;
       }
       if (values.airTemperature !== undefined) {
         this.pool.airTemperature = values.airTemperature;
+        this.pool.seen.airTemperature = seenAt;
       }
       if (values.salt !== undefined) {
         this.pool.salt = values.salt;
+        this.pool.seen.salt = seenAt;
       }
       const after = [this.pool.waterTemperature, this.pool.airTemperature, this.pool.salt];
       if (after.some((value, index) => value !== null && before[index] === null)) {
@@ -390,10 +439,21 @@ export class AquaLogicHub {
       states.check_system = on(LEDS.CHECK_SYSTEM);
       states.status = this.alerting ? (pool.checkMessage ?? 'Check System') : 'OK';
     }
-    if (pool.waterTemperature !== null) states.water_temperature = pool.waterTemperature;
-    if (pool.airTemperature !== null) states.air_temperature = pool.airTemperature;
-    if (pool.salt !== null) states.salt = pool.salt;
+    for (const [key, field] of MEASURES) {
+      const value = this.measure(field);
+      if (value !== null) states[key] = value;
+    }
     return states;
+  }
+
+  /** A measured value, null when unknown or not seen for too long. */
+  measure(field) {
+    const value = this.pool[field];
+    const seen = this.pool.seen[field];
+    if (value === null || seen === undefined) {
+      return null;
+    }
+    return this.now() - seen > this.timings.staleAfterMs ? null : value;
   }
 
   async publish(keys) {
@@ -564,6 +624,9 @@ export class AquaLogicHub {
         } catch (err) {
           if (err instanceof KeyNotSent) {
             logger.warn(`${circuit}: key press not sent (${err.message})`);
+            if (press > 0) {
+              throw new ActionFailure(ACTION_TEXT.lostAfterPress);
+            }
             throw new ActionFailure(
               this.connected ? ACTION_TEXT.notSent : ACTION_TEXT.notConnected,
             );
@@ -571,12 +634,21 @@ export class AquaLogicHub {
           throw err;
         }
         frames.leds = 0;
+        const displaysAtPress = this.pool.displays;
         await this.waitFor(() => this.circuitState(circuit) === on, this.timings.confirmMs);
         if (this.circuitState(circuit) === on) {
           continue; // confirmed: the loop resolves
         }
         if (this.circuitState(circuit) === null) {
-          throw new ActionFailure(ACTION_TEXT.notConnected);
+          // The key was written, then the bus went silent: the state is unknown.
+          throw new ActionFailure(ACTION_TEXT.lostAfterPress);
+        }
+        if (this.pool.delayedAt > displaysAtPress) {
+          // The controller took the key but delays the change (heater
+          // cool-down, filter delay): pressing again would undo it.
+          logger.info(`${circuit}: ${on ? 'on' : 'off'} accepted, delayed by the controller`);
+          await this.publishLeds();
+          return true;
         }
         if (frames.leds === 0) {
           // No LED frame since the press: pressing again blind could undo it.
@@ -584,7 +656,10 @@ export class AquaLogicHub {
           if (this.circuitState(circuit) === on) {
             continue;
           }
-          if (frames.leds === 0 || this.circuitState(circuit) === null) {
+          if (this.circuitState(circuit) === null) {
+            throw new ActionFailure(ACTION_TEXT.lostAfterPress);
+          }
+          if (frames.leds === 0) {
             throw new ActionFailure(ACTION_TEXT.notConfirmed);
           }
         }
@@ -633,15 +708,28 @@ export class AquaLogicHub {
     if (!key || !CIRCUITS.includes(key)) {
       throw new ActionFailure(ACTION_TEXT.readOnly);
     }
-    await this.setCircuit(key, Number(value) === 1);
+    const run = this.setCircuit(key, Number(value) === 1);
+    let timer;
+    const late = new Promise((resolve) => {
+      timer = setTimeout(() => resolve('late'), this.timings.setValueReplyMs);
+    });
+    try {
+      const outcome = await Promise.race([run, late]);
+      if (outcome === 'late') {
+        // Gladys stops waiting at 5 s: answer, and let the presses finish.
+        run.catch((err) => logger.warn(`${key}: ${err.message?.en ?? err.message}`));
+      }
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
-  /** The multi-language toast of a circuit switched. */
-  switchedText(circuit, on) {
+  /** The multi-language toast of a circuit switched (or already in that state). */
+  switchedText(circuit, on, pressed = true) {
     return Object.fromEntries(
       Object.entries(REPORT_TEXT).map(([language, text]) => [
         language,
-        text.switched(
+        text[pressed ? 'switched' : 'already'](
           this.circuitName(circuit, language),
           pick(ON_OFF_TEXT[on ? 'on' : 'off'], language),
         ),
@@ -693,8 +781,10 @@ export class AquaLogicHub {
     return Object.fromEntries(
       Object.entries(REPORT_TEXT).map(([language, text]) => {
         const lines = [text.connected(where)];
-        if (this.pool.waterTemperature !== null) lines.push(text.water(this.pool.waterTemperature));
-        if (this.pool.airTemperature !== null) lines.push(text.air(this.pool.airTemperature));
+        const water = this.measure('waterTemperature');
+        const air = this.measure('airTemperature');
+        if (water !== null) lines.push(text.water(water));
+        if (air !== null) lines.push(text.air(air));
         if (this.pool.leds) {
           const on = this.circuits()
             .filter((circuit) => this.circuitState(circuit))

@@ -15,7 +15,7 @@ const logger = createLogger({ name: 'aqualogic-app' });
 
 /**
  * @param {object} gladys GladysIntegration instance
- * @param {object} [options] test seams: createSocket, timers, timings, linkTimings
+ * @param {object} [options] test seams: createSocket, timers, timings, linkTimings, now
  */
 export function registerHandlers(gladys, options = {}) {
   const hub = new AquaLogicHub({
@@ -24,6 +24,7 @@ export function registerHandlers(gladys, options = {}) {
     timers: options.timers ?? true,
     timings: options.timings,
     linkTimings: options.linkTimings,
+    now: options.now,
   });
 
   // Resolved once the hub has started; every handler waits for it.

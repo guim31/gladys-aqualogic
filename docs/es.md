@@ -72,6 +72,13 @@ Gladys muestra un error en rojo. Cambie el nombre de los circuitos auxiliares
 en Gladys (por ejemplo «Aux 1» → «Cascada»): el widget y los mensajes usan esos
 nombres.
 
+Cuando el controlador retrasa un cambio a propósito (cuenta atrás «Filter Off
+35sec» del enfriamiento del calentador), la tecla no se vuelve a pulsar. Una
+orden del panel responde a Gladys en menos de 4 segundos y las pulsaciones
+restantes continúan en segundo plano. Las temperaturas y la sal que no aparecen
+en la pantalla desde hace 30 minutos dejan de enviarse (la temperatura del agua
+solo se muestra con la bomba en marcha).
+
 El calentador y las válvulas piscina/spa son de solo lectura a propósito: el
 controlador conserva su propio termostato y sus seguridades, y las válvulas se
 quedan en el panel.
@@ -96,6 +103,9 @@ botones.
   dos minutos (convertidor apagado, wifi perdido, bus cortado).
 - **Controlador de piscina accesible de nuevo**: los datos vuelven a llegar.
 
+Una alerta ya encendida cuando la integración se conecta no se anuncia: solo
+una alerta nueva activa el desencadenante.
+
 Los estados del dispositivo (temperatura del agua, filtración…) están
 disponibles en el desencadenante habitual «Estado de un dispositivo» de Gladys.
 
@@ -110,8 +120,7 @@ disponibles en el desencadenante habitual «Estado de un dispositivo» de Gladys
 - A las 23 h, apagar las luces y todos los aux.
 - Con **Alerta del controlador de piscina (Check System)**, enviar el mensaje a
   su teléfono.
-- Cuando la temperatura del agua baje de 2 °C, asegurarse de que la filtración
-  funciona.
+- Cuando el nivel de sal baje de 2700 ppm, enviar un recordatorio para añadir sal.
 
 ## Solución de problemas
 

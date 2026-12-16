@@ -71,6 +71,12 @@ LED does not follow, the key is pressed again, three times at most, and Gladys
 shows an error in red. Rename the aux circuits in Gladys (for example "Aux 1" →
 "Waterfall"): the widget and the messages use these names.
 
+When the controller delays a change on purpose (a "Filter Off 35sec" countdown
+for the heater cool-down), the key is not pressed again. A dashboard command
+answers Gladys within 4 seconds and the remaining presses go on in the
+background. Temperatures and salt not seen on the display for 30 minutes are no
+longer sent (the water temperature only shows while the pump runs).
+
 The heater and the pool/spa valves are read only on purpose: the controller
 keeps its own thermostat and safeties, and the valves stay on the panel.
 
@@ -92,6 +98,9 @@ display, choose the rows and the buttons.
   (converter off, Wi-Fi lost, bus cut).
 - **Pool controller reachable again**: the frames come through again.
 
+An alert already lit when the integration connects is not announced: only a
+new one fires the trigger.
+
 The states of the device (water temperature, filter pump…) are available in the
 usual "Device state" trigger of Gladys.
 
@@ -104,7 +113,7 @@ usual "Device state" trigger of Gladys.
 
 - At 11 p.m., switch the lights and every aux off.
 - On **Pool controller alert (Check System)**, send the message to your phone.
-- When the water temperature drops below 2 °C, make sure the filter pump runs.
+- When the salt level drops below 2700 ppm, send a reminder to add salt.
 
 ## Troubleshooting
 

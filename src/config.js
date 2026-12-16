@@ -60,7 +60,8 @@ export function normalizeConfig(raw = {}) {
     : [...DEFAULT_CONFIG.aux];
   return {
     host: normalizeHost(source.host),
-    port: validPort(port) ? port : validPort(pastedPort) ? pastedPort : DEFAULT_PORT,
+    // A port pasted with the address wins: the port field always holds its default.
+    port: validPort(pastedPort) ? pastedPort : validPort(port) ? port : DEFAULT_PORT,
     aux,
     publishIntervalMs:
       Number(PUBLISH_INTERVALS.includes(interval) ? interval : DEFAULT_CONFIG.publish_interval) *

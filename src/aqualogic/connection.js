@@ -35,6 +35,8 @@ export const LINK_TIMINGS = {
   // A queued key press is given up when no keep-alive comes this long.
   keyTimeoutMs: 5_000,
   retryDelaysMs: [2_000, 5_000, 10_000, 30_000, 60_000],
+  // The retry delay starts over only after the link stayed up this long.
+  stableMs: 60_000,
 };
 
 export class KeyNotSent extends Error {}
@@ -76,6 +78,7 @@ export class BusConnection extends EventEmitter {
     this.stopped = true;
     clearTimeout(this.retryTimer);
     clearTimeout(this.watchdog);
+    clearTimeout(this.stableTimer);
     this.rejectQueue(new KeyNotSent('connection stopped'));
     if (this.socket) {
       this.socket.removeAllListeners();
@@ -142,7 +145,11 @@ export class BusConnection extends EventEmitter {
     for (const frame of frames) {
       this.armWatchdog();
       if (this.state !== LINK_STATES.CONNECTED) {
-        this.attempt = 0;
+        clearTimeout(this.stableTimer);
+        this.stableTimer = setTimeout(() => {
+          this.attempt = 0;
+        }, this.timings.stableMs);
+        this.stableTimer.unref?.();
         this.setState(LINK_STATES.CONNECTED, null);
       }
       if (frame.type === FRAME_TYPES.KEEP_ALIVE) {
@@ -153,6 +160,7 @@ export class BusConnection extends EventEmitter {
   }
 
   down(kind, detail) {
+    clearTimeout(this.stableTimer);
     this.rejectQueue(new KeyNotSent(`link down (${kind})`));
     this.setState(LINK_STATES.DOWN, { kind, detail });
     if (this.stopped) {

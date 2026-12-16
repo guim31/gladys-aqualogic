@@ -96,6 +96,18 @@ export const ACTION_TEXT = {
     de: 'Der Tastendruck konnte nicht an das Steuergerät gesendet werden.',
     es: 'No se ha podido enviar la pulsación de tecla al controlador.',
   },
+  lostAfterPress: {
+    en: 'The connection was lost after the key press: check the circuit on the panel.',
+    fr: "La connexion a été perdue après l'appui de touche : vérifiez le circuit sur le panneau.",
+    de: 'Die Verbindung ging nach dem Tastendruck verloren: Prüfe den Kreis am Bedienteil.',
+    es: 'Se perdió la conexión tras la pulsación de tecla: compruebe el circuito en el panel.',
+  },
+  unknownAction: {
+    en: 'Unknown button: edit the widget.',
+    fr: 'Bouton inconnu : modifiez le widget.',
+    de: 'Unbekannte Taste: Bearbeite das Widget.',
+    es: 'Botón desconocido: edite el widget.',
+  },
   unknownCircuit: {
     en: 'This circuit is not enabled in the configuration of the integration.',
     fr: "Ce circuit n'est pas activé dans la configuration de l'intégration.",
@@ -141,6 +153,7 @@ export const REPORT_TEXT = {
     air: (value) => `Air: ${value} °C`,
     circuits: (list) => `Circuits on: ${list || 'none'}`,
     switched: (name, state) => `${name}: ${state}.`,
+    already: (name, state) => `${name}: already ${state}.`,
   },
   fr: {
     connected: (where) => `Connecté au contrôleur de piscine via ${where}.`,
@@ -148,6 +161,7 @@ export const REPORT_TEXT = {
     air: (value) => `Air : ${value} °C`,
     circuits: (list) => `Circuits allumés : ${list || 'aucun'}`,
     switched: (name, state) => `${name} : ${state}.`,
+    already: (name, state) => `${name} : déjà ${state}.`,
   },
   de: {
     connected: (where) => `Mit dem Poolsteuergerät über ${where} verbunden.`,
@@ -155,6 +169,7 @@ export const REPORT_TEXT = {
     air: (value) => `Luft: ${value} °C`,
     circuits: (list) => `Eingeschaltete Kreise: ${list || 'keine'}`,
     switched: (name, state) => `${name}: ${state}.`,
+    already: (name, state) => `${name}: schon ${state}.`,
   },
   es: {
     connected: (where) => `Conectado al controlador de la piscina a través de ${where}.`,
@@ -162,5 +177,6 @@ export const REPORT_TEXT = {
     air: (value) => `Aire: ${value} °C`,
     circuits: (list) => `Circuitos encendidos: ${list || 'ninguno'}`,
     switched: (name, state) => `${name}: ${state}.`,
+    already: (name, state) => `${name}: ya ${state}.`,
   },
 };

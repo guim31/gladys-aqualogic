@@ -16,12 +16,15 @@ export const TIMINGS = {
   offlineAfterMs: 300,
   checkMessageMs: 200,
   testWaitMs: 500,
+  stableMs: 100,
+  setValueReplyMs: 4000,
 };
 export const LINK_TIMINGS = {
   connectTimeoutMs: 500,
   frameTimeoutMs: 250,
   keyTimeoutMs: 250,
   retryDelaysMs: [30, 60],
+  stableMs: 100,
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -44,6 +47,7 @@ export async function createWorld({
   devices = [],
   waitLeds = true,
   timings = {},
+  now,
 } = {}) {
   const pool = controller ?? (await new FakeController(controllerOptions).listen());
   const gladys = createFakeGladys({
@@ -53,6 +57,7 @@ export async function createWorld({
   const app = registerHandlers(gladys, {
     timings: { ...TIMINGS, ...timings },
     linkTimings: LINK_TIMINGS,
+    now,
   });
   await gladys.connect();
   await app.ready;

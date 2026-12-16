@@ -42,6 +42,8 @@ test('a normal stream writes nothing at info level; an outage one line each way'
   await new Promise((resolve) => setTimeout(resolve, 600));
   world.controller.silent = false;
   await until(() => world.hub.connected, 3000);
+  // The outage counts as over once the link stayed up (stableMs).
+  await new Promise((resolve) => setTimeout(resolve, 300));
   const all = lines.join('\n');
   assert.equal(lines.filter((line) => /WARN/i.test(line)).length, 1, all);
   assert.equal(lines.filter((line) => /back through/.test(line)).length, 1, all);

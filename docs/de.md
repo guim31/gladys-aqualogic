@@ -72,6 +72,13 @@ höchstens dreimal, und Gladys zeigt einen Fehler in Rot. Benenne die
 Zusatzkreise in Gladys um (zum Beispiel „Aux 1“ → „Wasserfall“): Widget und
 Meldungen übernehmen diese Namen.
 
+Verzögert die Steuerung eine Änderung absichtlich (Countdown „Filter Off
+35sec“ für das Nachkühlen der Heizung), wird die Taste nicht erneut gedrückt.
+Ein Befehl aus dem Dashboard antwortet Gladys innerhalb von 4 Sekunden, die
+übrigen Tastendrücke laufen im Hintergrund weiter. Temperaturen und Salzgehalt,
+die seit 30 Minuten nicht mehr angezeigt wurden, werden nicht mehr gesendet (die
+Wassertemperatur erscheint nur bei laufender Pumpe).
+
 Heizung und Pool/Spa-Ventile sind absichtlich nur lesend: Die Steuerung behält
 ihren eigenen Thermostat und ihre Sicherheiten, die Ventile bleiben am
 Bedienteil.
@@ -95,6 +102,9 @@ kannst du die Anzeige ausblenden und Zeilen und Tasten wählen.
   Steuerung (Wandler aus, WLAN weg, Bus unterbrochen).
 - **Poolsteuergerät wieder erreichbar**: Die Daten kommen wieder an.
 
+Eine Warnung, die beim Verbinden der Integration schon leuchtet, wird nicht
+gemeldet: Nur eine neue Warnung löst den Auslöser aus.
+
 Die Zustände des Geräts (Wassertemperatur, Filterpumpe…) stehen im üblichen
 Gladys-Auslöser „Gerätezustand“ zur Verfügung.
 
@@ -109,8 +119,7 @@ Gladys-Auslöser „Gerätezustand“ zur Verfügung.
 - Um 23 Uhr Beleuchtung und alle Aux ausschalten.
 - Bei **Warnung des Poolsteuergeräts (Check System)** die Meldung aufs Handy
   schicken.
-- Wenn die Wassertemperatur unter 2 °C fällt, sicherstellen, dass die
-  Filterpumpe läuft.
+- Wenn der Salzgehalt unter 2700 ppm fällt, eine Erinnerung zum Nachfüllen schicken.
 
 ## Fehlerbehebung
 

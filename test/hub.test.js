@@ -254,3 +254,87 @@ test('a new address in the configuration reconnects', async (t) => {
   await until(() => world.hub.pool.waterTemperature === 30, 2000, 'the new controller');
   assert.equal(other.connections, 1);
 });
+
+test('concurrent commands run one at a time: one press for three "on"', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.stop());
+  const acks = await Promise.all(
+    [1, 2, 3].map(() =>
+      world.fake.sceneAction('set_circuits', { circuits: ['lights'], state: 'on' }),
+    ),
+  );
+  assert.ok(acks.every((ack) => ack.success));
+  assert.deepEqual(world.controller.keys, [KEYS.LIGHTS]);
+  // Opposite directions: on then off, two presses, ends off.
+  await Promise.all([
+    world.fake.sceneAction('set_circuits', { circuits: ['aux_1'], state: 'on' }),
+    world.fake.sceneAction('set_circuits', { circuits: ['aux_1'], state: 'off' }),
+  ]);
+  assert.deepEqual(world.controller.keys.slice(1), [KEYS.AUX_1, KEYS.AUX_1]);
+  assert.equal(world.controller.leds & LEDS.AUX_1, 0);
+});
+
+test('a change the controller delays ("Filter Off 35sec") is not pressed again', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.stop());
+  world.controller.ignoreKeys = true;
+  world.controller.onKeyHook = () => {
+    world.controller.messages = [['   Pool Only', 'Filter Off 35sec']];
+  };
+  const ack = await world.fake.sceneAction('set_circuits', { circuits: ['filter'], state: 'off' });
+  assert.equal(ack.success, true, JSON.stringify(ack.error));
+  assert.deepEqual(world.controller.keys, [KEYS.FILTER]);
+});
+
+test('the bus lost right after the press: the message says the key went out', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.stop());
+  world.controller.ignoreKeys = true;
+  world.controller.onKeyHook = () => {
+    world.controller.silent = true;
+  };
+  const ack = await world.fake.sceneAction('set_circuits', { circuits: ['lights'], state: 'on' });
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /lost after the key press/);
+  assert.deepEqual(world.controller.keys, [KEYS.LIGHTS]);
+});
+
+test('after a reconnection, no key until the LEDs are read again', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.stop());
+  world.controller.sendLeds = false;
+  const connections = world.controller.connections;
+  world.controller.cut();
+  await until(() => world.controller.connections > connections && world.hub.connected, 2000);
+  const ack = await world.fake.sceneAction('set_circuits', { circuits: ['lights'], state: 'on' });
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /not known yet/);
+  assert.deepEqual(world.controller.keys, []);
+});
+
+test('a slow device command answers Gladys within 5 s and goes on in the background', async (t) => {
+  const world = await createWorld({ timings: { setValueReplyMs: 100, confirmMs: 300 } });
+  t.after(() => world.stop());
+  world.controller.ledDelayMs = 200;
+  const device = world.fake.discoveredDevices[0];
+  const lights = device.features.find((f) => f.external_id === featureId(world, 'lights'));
+  const start = performance.now();
+  const ack = await world.fake.setValue(device, lights, 1);
+  assert.equal(ack.success, true);
+  assert.ok(performance.now() - start < 250);
+  await until(() => state(world, 'lights') === 1, 2000, 'the LED');
+  assert.deepEqual(world.controller.keys, [KEYS.LIGHTS]);
+});
+
+test('a reading not seen for 30 minutes is no longer published', async (t) => {
+  const clock = { time: Date.UTC(2026, 6, 1, 12) };
+  const world = await createWorld({ now: () => clock.time });
+  t.after(() => world.stop());
+  await until(() => world.hub.featureStates().water_temperature === 27);
+  world.controller.messages = [];
+  clock.time += 31 * 60_000;
+  const states = world.hub.featureStates();
+  assert.equal(states.water_temperature, undefined);
+  assert.equal(states.salt, undefined);
+  assert.equal(states.filter, 1);
+});

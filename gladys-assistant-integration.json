@@ -426,7 +426,7 @@
         "de": "Schaltet mehrere Kreise auf einmal ein oder aus (Filterpumpe, Licht, Aux), jeder Tastendruck von seiner LED bestätigt. Ein Kreis, der schon im Zustand ist, bleibt unberührt.",
         "es": "Enciende o apaga varios circuitos a la vez (filtración, luces, aux), cada pulsación confirmada por su indicador. Un circuito que ya está en ese estado no se toca."
       },
-      "timeout_seconds": 60,
+      "timeout_seconds": 120,
       "fields": [
         {
           "key": "circuits",

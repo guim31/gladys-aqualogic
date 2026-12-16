@@ -55,7 +55,7 @@ export const TEXT = {
   pool: { en: 'Pool', fr: 'Piscine', de: 'Pool', es: 'Piscina' },
   spa: { en: 'Spa', fr: 'Spa', de: 'Spa', es: 'Spa' },
   heater: { en: 'Heater', fr: 'Chauffage', de: 'Heizung', es: 'Calentador' },
-  heating: { en: 'Heating', fr: 'En chauffe', de: 'Heizt', es: 'Calentando' },
+  heating: { en: 'On', fr: 'Activé', de: 'An', es: 'Activado' },
   idle: { en: 'Off', fr: 'Arrêt', de: 'Aus', es: 'Apagado' },
   status: { en: 'Status', fr: 'État', de: 'Status', es: 'Estado' },
   unknown: { en: '–', fr: '–', de: '–', es: '–' },
@@ -86,7 +86,6 @@ export function widgetSettings(settings = {}) {
 }
 
 function row(hub, key, language) {
-  const pool = hub.pool;
   const t = (text) => pick(text, language);
   const unknown = t(TEXT.unknown);
   switch (key) {
@@ -95,9 +94,9 @@ function row(hub, key, language) {
         label: t(TEXT.water),
         icon: 'droplet',
         value:
-          pool.waterTemperature === null
+          hub.measure('waterTemperature') === null
             ? unknown
-            : `${number(pool.waterTemperature, language)} °C`,
+            : `${number(hub.measure('waterTemperature'), language)} °C`,
         color: WIDGET_COLORS.INFO,
       };
     case 'air':
@@ -105,14 +104,17 @@ function row(hub, key, language) {
         label: t(TEXT.air),
         icon: 'thermometer',
         value:
-          pool.airTemperature === null ? unknown : `${number(pool.airTemperature, language)} °C`,
+          hub.measure('airTemperature') === null
+            ? unknown
+            : `${number(hub.measure('airTemperature'), language)} °C`,
         color: WIDGET_COLORS.NEUTRAL,
       };
     case 'salt':
       return {
         label: t(TEXT.salt),
         icon: 'bar-chart-2',
-        value: pool.salt === null ? unknown : `${number(pool.salt, language)} ppm`,
+        value:
+          hub.measure('salt') === null ? unknown : `${number(hub.measure('salt'), language)} ppm`,
         color: WIDGET_COLORS.NEUTRAL,
       };
     case 'mode': {
@@ -180,7 +182,7 @@ async function get(hub, { settings, language = 'fr' }) {
     const on = hub.circuitState(circuit);
     components.push({
       type: 'button',
-      label: fit(hub.circuitName(circuit, language), 40),
+      label: fit(hub.circuitName(circuit, language), 24),
       icon: on ? ACTIVE_ICON : (BUTTON_ICONS[circuit] ?? 'power'),
       style: 'secondary',
       action: { key: ACTIONS[circuit] },
@@ -195,14 +197,14 @@ async function get(hub, { settings, language = 'fr' }) {
 async function action(hub, { actionKey }) {
   const circuit = CIRCUITS.find((key) => ACTIONS[key] === actionKey);
   if (!circuit) {
-    throw new Error(`Unknown action ${actionKey}`);
+    throw new ActionFailure(ACTION_TEXT.unknownAction);
   }
   const current = hub.circuitState(circuit);
   if (current === null) {
     throw new ActionFailure(hub.connected ? ACTION_TEXT.unknownState : ACTION_TEXT.notConnected);
   }
-  await hub.setCircuit(circuit, !current);
-  return { message: hub.switchedText(circuit, !current) };
+  const pressed = await hub.setCircuit(circuit, !current);
+  return { message: hub.switchedText(circuit, !current, pressed) };
 }
 
 export const WIDGETS = {

@@ -61,7 +61,7 @@ test/fixtures/aqualogic/          real bus captures (aqualogic library, MIT)
   one, `0`/`0` for a feature without a range (text, image...). A missing one
   can pass the publication on a core that does not check it, then fail when
   the user clicks "Add" (HTTP 422 `t_device_feature.min cannot be null`). The
-  SDK's fake Gladys refuses it on publication, and `test/devices.test.js`
+  SDK's fake Gladys refuses it on publication, and `test/gladys-rules.test.js`
   checks them.
 - **The container rootfs is read-only.** Write only under `/data`, the one
   writable volume. Never log tokens, passwords or API keys.
@@ -287,3 +287,10 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   `unknown/binary` en lecture seule ; chauffage : `water-heater/heating`.
 - **Widget** : le cœur ne garde que **4 boutons** par widget (`validateWidgetContent` le signale).
 - `countries: ["US"]` et `keywords` : `gladys_version >=5.3.0`.
+- **Le cœur n'attend que 5 s la réponse à `onSetValue`** (`COMMAND_TIMEOUT_MS`) : `setValue` répond au plus tard
+  à `setValueReplyMs` (4 s) et les appuis continuent en arrière-plan ; actions de scène et widget attendent.
+- Un message d'écran de délai (`Filter Off 35sec`, `delay`, `cool down`) après un appui : le contrôleur a pris
+  la touche et retarde le changement, **ne pas rappuyer**.
+- Valeurs mesurées non vues depuis 30 min (`staleAfterMs`) : plus publiées, la température de l'eau n'étant
+  affichée que pompe en marche (horloge injectable `now`).
+- Libellé de bouton de widget : 24 caractères au plus (le SDK tronque sans ellipse au-delà).

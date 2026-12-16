@@ -73,6 +73,13 @@ Gladys affiche une erreur en rouge. Renommez les circuits auxiliaires dans
 Gladys (par exemple « Aux 1 » → « Cascade ») : le widget et les messages
 reprennent ces noms.
 
+Quand le contrôleur retarde volontairement un changement (compte à rebours
+« Filter Off 35sec » du refroidissement du chauffage), la touche n'est pas
+pressée de nouveau. Une commande du tableau de bord répond à Gladys en moins de
+4 secondes et les appuis restants se poursuivent en arrière-plan. Les
+températures et le sel absents de l'écran depuis 30 minutes ne sont plus envoyés
+(la température de l'eau ne s'affiche que pompe en marche).
+
 Le chauffage et les vannes piscine/spa sont en lecture seule à dessein : le
 contrôleur garde son propre thermostat et ses sécurités, et les vannes restent
 au panneau.
@@ -97,6 +104,9 @@ l'écran, choisissent les lignes et les boutons.
 - **Contrôleur de piscine de nouveau joignable** : les trames arrivent de
   nouveau.
 
+Une alerte déjà allumée quand l'intégration se connecte n'est pas annoncée :
+seule une nouvelle alerte lance le déclencheur.
+
 Les états de l'appareil (température de l'eau, filtration…) sont disponibles
 dans le déclencheur habituel « État d'un appareil » de Gladys.
 
@@ -111,8 +121,7 @@ dans le déclencheur habituel « État d'un appareil » de Gladys.
 - À 23 h, éteindre l'éclairage et tous les aux.
 - Sur **Alerte du contrôleur de piscine (Check System)**, envoyer le message sur
   votre téléphone.
-- Quand la température de l'eau passe sous 2 °C, s'assurer que la filtration
-  tourne.
+- Quand le taux de sel passe sous 2700 ppm, envoyer un rappel pour en ajouter.
 
 ## Dépannage
 
