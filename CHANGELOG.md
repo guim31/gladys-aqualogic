@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-16
+
 ### Added
 
 - Hayward AquaLogic, ProLogic and Goldline pool controllers, locally through an
@@ -25,3 +27,6 @@ the notes of the version's GitHub Release.
   reachable again. Scene action: switch several circuits at once.
 - "Test the connection" action, configuration in English, French, German and
   Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-aqualogic/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-aqualogic/releases/tag/v1.0.0
